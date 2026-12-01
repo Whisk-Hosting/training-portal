@@ -6,7 +6,8 @@ import { randomUUID } from "node:crypto";
 import { deliver, mailIsOn, type Mail } from "./mail.js";
 import { webhookSignature, type WebhookEvent } from "./model.js";
 import * as store from "./store.js";
-import { currentMode, enqueue, isPreview, log, queueAvailable } from "./whisk.js";
+import { postJson } from "./outbound.js";
+import { currentMode, devStub, enqueue, isPreview, log, queueAvailable } from "./whisk.js";
 
 export const baseUrl = () => (process.env.WHISK_PUBLIC_URL ?? `http://localhost:${process.env.PORT ?? 8080}`).replace(/\/$/, "");
 
@@ -101,22 +102,16 @@ export const deliverWebhookNow = async (id: number) => {
   let status: number | null = null;
   let error = "";
   try {
-    const res = await fetch(d.url, {
-      method: "POST",
-      redirect: "manual",
-      signal: AbortSignal.timeout(10_000),
-      headers: {
-        "content-type": "application/json",
-        "user-agent": "training-portal-webhooks/1",
-        "webhook-id": String((d.payload as { id?: string }).id ?? id),
-        "webhook-event": d.event,
-        "webhook-signature": webhookSignature(d.secret, t, body),
-      },
-      body,
-    });
+    const headers = {
+      "content-type": "application/json",
+      "user-agent": "training-portal-webhooks/1",
+      "webhook-id": String((d.payload as { id?: string }).id ?? id),
+      "webhook-event": d.event,
+      "webhook-signature": webhookSignature(d.secret, t, body),
+    };
+    const res = await postJson(d.url, headers, body, 10_000, devStub());
     status = res.status;
     if (!res.ok) error = `The receiver answered ${res.status}.`;
-    await res.body?.cancel().catch(() => undefined);
   } catch (err) {
     error = (err as Error).name === "TimeoutError" ? "No answer within 10 seconds." : `Could not connect: ${(err as Error).message}`;
   }

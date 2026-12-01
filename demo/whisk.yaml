@@ -9,6 +9,9 @@ name: training
 customer_identity: app
 
 routes:
+  # Pages are never shown inside another site's frame, files keep their declared type, and other
+  # sites only see this app's origin as the referrer.
+  headers: { X-Frame-Options: DENY, X-Content-Type-Options: nosniff, Referrer-Policy: strict-origin-when-cross-origin }
   # Every page is open: the app shows anonymous visitors a Look around card, and the guest
   # cookie lets them in as a trainer. The platform's own /.whisk paths stay as they are.
   public: ["/", "/health", "/courses/**", "/verify/**", "/assets/**", "/api/**", "/learn/**", "/me", "/files/**", "/edit", "/edit/**", "/demo/**"]
