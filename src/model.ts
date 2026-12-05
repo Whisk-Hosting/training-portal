@@ -1,5 +1,5 @@
-// Pure decisions about courses: ordering, progress, grading. No database, no requests; the
-// routes load rows, call these, and render or store what comes back.
+// Decisions about courses: ordering, progress, grading. No database, no requests; the routes load
+// rows, call these, and render or store what comes back.
 import { createHmac } from "node:crypto";
 
 export type Kind = "read" | "video" | "quiz" | "assignment";
