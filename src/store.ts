@@ -1,5 +1,3 @@
-// Reading and writing the portal's rows. Each function is one small query; decisions live in
-// model.ts.
 import { createHash, randomBytes } from "node:crypto";
 import { sql } from "./db.js";
 import { earliest, outline, type Course, type MailMode, type Lesson, type Module, type ModuleOutline, type Question, type Viewer } from "./model.js";
@@ -69,8 +67,6 @@ export const questions = (lessonId: number) =>
   sql<Question[]>`select id, lesson_id, position, prompt, choices, explanation from questions
     where lesson_id = ${lessonId} order by position, id`;
 
-// seen records the person on every lesson visit, so editors see who is learning. An invited
-// customer becomes active on their first visit; a removed one stays removed.
 export const seen = (id: Identity) =>
   id.userId
     ? sql`insert into learners (user_id, email, name, audience, status) values (${id.userId}, ${id.email ?? ""}, ${id.name ?? ""}, ${id.audience}, 'active')
@@ -78,8 +74,6 @@ export const seen = (id: Identity) =>
           last_seen = now(), status = case when learners.status = 'removed' then 'removed' else 'active' end`
     : Promise.resolve();
 
-// viewer is what decides access for one person: their status and every course they are
-// enrolled in, on their own or through their group, with the earlier due date.
 export const viewer = async (id: Identity, editor: boolean): Promise<Viewer> => {
   if (!id.userId) return { editor, status: "new", enrolled: new Map() };
   const [[row], rows] = await Promise.all([
@@ -127,8 +121,6 @@ export const recordAttempt = (userId: string, lessonId: number, a: { score: numb
 
 export type Certificate = { code: string; user_id: string; course_id: number; learner_name: string; course_title: string; issued_at: Date; course_slug?: string };
 
-// issueCertificate gives one certificate per person per course; a second call returns the first
-// with fresh false, so only the first finish sends news of it.
 export const issueCertificate = async (userId: string, learnerName: string, course: Course): Promise<Certificate & { fresh: boolean }> => {
   const code = randomBytes(9).toString("base64url");
   const made = await sql`insert into certificates (code, user_id, course_id, learner_name, course_title)
@@ -199,8 +191,6 @@ export type LearnerCourse = {
   due_on: Date | null;
 };
 
-// learnerCourses is, for one person, every course they are enrolled in or have started, with
-// lessons done out of the required ones.
 export const learnerCourses = (userId: string) =>
   sql<LearnerCourse[]>`
     with mine as (
@@ -222,8 +212,6 @@ export const learnerCourses = (userId: string) =>
     where co.id in (select course_id from mine) or co.id in (select course_id from started)
     group by co.id order by co.position, co.id`;
 
-// addLearner records an invited customer under the id Whisk gave them, which is the id they
-// will sign in with. Inviting someone again keeps their history and lets a removed person back.
 export const addLearner = (l: { user_id: string; email: string; name: string; group_id: number | null; invite_url: string }) =>
   sql`insert into learners (user_id, email, name, audience, status, group_id, invite_url, invited_at, last_seen)
     values (${l.user_id}, ${l.email}, ${l.name}, 'customer', 'invited', ${l.group_id}, ${l.invite_url}, now(), now())
@@ -254,8 +242,6 @@ export const enrolGroup = (groupId: number, courseId: number, dueOn: string | nu
   sql`insert into group_courses (group_id, course_id, due_on) values (${groupId}, ${courseId}, ${dueOn}) on conflict (group_id, course_id) do update set due_on = excluded.due_on`;
 export const unenrolGroup = (groupId: number, courseId: number) => sql`delete from group_courses where group_id = ${groupId} and course_id = ${courseId}`;
 
-// resetProgress clears one person's lessons, quiz tries and coursework in a course; their
-// certificate goes too, so finishing again issues a new one.
 export const resetProgress = (userId: string, courseId: number) =>
   sql.begin(async (tx) => {
     const lessonIds = tx`select l.id from lessons l join modules m on m.id = l.module_id where m.course_id = ${courseId}`;
@@ -265,14 +251,11 @@ export const resetProgress = (userId: string, courseId: number) =>
     await tx`delete from certificates where user_id = ${userId} and course_id = ${courseId}`;
   });
 
-// completeCourse marks every required lesson done for one person, for training given in person.
 export const completeCourse = (userId: string, courseId: number) =>
   sql`insert into progress (user_id, lesson_id) select ${userId}, l.id from lessons l join modules m on m.id = l.module_id
     where m.course_id = ${courseId} and not l.optional on conflict do nothing`;
 
 export const revokeCertificate = (code: string) => sql`delete from certificates where code = ${code}`;
-
-// ----- Coursework -----
 
 export type FileRef = { id: string; name: string; size: number; type: string };
 export type Submission = {
@@ -321,23 +304,18 @@ export const toMarkCount = async () => (await sql<{ n: number }[]>`select count(
 export const mark = (id: number, status: "passed" | "redo", feedback: string, by: string) =>
   sql`update submissions set status = ${status}, feedback = ${feedback}, marked_by = ${by}, marked_at = now() where id = ${id}`;
 
-// grantUpload records that an upload address went to this learner, so only they can hand it in.
 export const grantUpload = (g: { upload_id: string; user_id: string; filename: string; content_type: string; bytes: number }) =>
   sql`insert into upload_grants (upload_id, user_id, filename, content_type, bytes)
     values (${g.upload_id}, ${g.user_id}, ${g.filename}, ${g.content_type}, ${g.bytes}) on conflict do nothing`;
 
-// grantedFiles returns those of the given uploads that went to this learner, as file references.
 export const grantedFiles = async (userId: string, ids: string[]): Promise<FileRef[]> =>
   ids.length === 0
     ? []
     : sql<FileRef[]>`select upload_id as id, filename as name, bytes::float8 as size, content_type as type from upload_grants
         where user_id = ${userId} and upload_id in ${sql(ids)}`;
 
-// fileOwner is the learner an uploaded file belongs to, if any.
 export const fileOwner = async (uploadId: string) =>
   (await sql<{ user_id: string; filename: string }[]>`select user_id, filename from upload_grants where upload_id = ${uploadId}`)[0];
-
-// ----- Change log -----
 
 export const audit = (actor: string, action: string, subject = "", detail: Record<string, unknown> = {}) =>
   sql`insert into audit (actor, action, subject, detail) values (${actor}, ${action}, ${subject}, ${sql.json(detail as Record<string, string>)})`;
@@ -349,8 +327,6 @@ export const auditLog = (before?: number) =>
 export const auditFor = (subject: string) =>
   sql<AuditRow[]>`select id, at, actor, action, subject, detail from audit where subject = ${subject} order by id desc limit 50`;
 
-// ----- Groups -----
-
 export const groupById = async (id: number): Promise<Group | undefined> => (await groups()).find((g) => g.id === id);
 export const createGroup = async (name: string): Promise<number | undefined> =>
   (await sql<{ id: number }[]>`insert into groups (name) values (${name}) on conflict (name) do nothing returning id`)[0]?.id;
@@ -358,8 +334,6 @@ export const renameGroup = async (id: number, name: string): Promise<boolean> =>
   (await sql`update groups set name = ${name} where id = ${id} and not exists (select 1 from groups where name = ${name} and id <> ${id})`).count > 0;
 export const deleteGroup = (id: number) => sql`delete from groups where id = ${id}`;
 export const groupMembers = (groupId: number) => learners({ group: groupId });
-
-// ----- Email -----
 
 export type Email = { id: number; kind: string; to_email: string; subject: string; html: string; text: string; status: string; error: string; created_at: Date; sent_at: Date | null };
 
@@ -370,13 +344,10 @@ export const markEmail = (id: number, status: "sent" | "failed" | "skipped" | "d
   sql`update emails set status = ${status}, error = ${error.slice(0, 500)}, sent_at = case when ${status} = 'sent' then now() else sent_at end where id = ${id}`;
 export const recentEmails = () => sql<Email[]>`select id, kind, to_email, subject, '' as html, '' as text, status, error, created_at, sent_at from emails order by id desc limit 30`;
 
-// ----- API keys -----
-
 export type ApiKey = { id: number; label: string; prefix: string; scope: "read" | "write"; created_by: string; created_at: Date; last_used_at: Date | null; revoked_at: Date | null };
 
 export const hashKey = (key: string) => createHash("sha256").update(key).digest("hex");
 
-// createKey makes a key and keeps only its hash; the caller shows the key once.
 export const createKey = async (label: string, scope: "read" | "write", by: string): Promise<string> => {
   const key = `trn_${randomBytes(24).toString("base64url")}`;
   await sql`insert into api_keys (label, prefix, hash, scope, created_by) values (${label}, ${key.slice(0, 10)}, ${hashKey(key)}, ${scope}, ${by})`;
@@ -389,8 +360,6 @@ export const keyFor = async (key: string): Promise<ApiKey | undefined> => {
 };
 export const apiKeys = () => sql<ApiKey[]>`select id, label, prefix, scope, created_by, created_at, last_used_at, revoked_at from api_keys order by revoked_at nulls first, id desc`;
 export const revokeKey = (id: number) => sql`update api_keys set revoked_at = now() where id = ${id} and revoked_at is null`;
-
-// ----- Webhooks -----
 
 export type Webhook = { id: number; url: string; secret: string; events: string[]; active: boolean; created_by: string; created_at: Date };
 export type Delivery = { id: number; webhook_id: number; event: string; payload: unknown; status: string; attempts: number; last_status: number | null; last_error: string; created_at: Date; delivered_at: Date | null };
@@ -422,8 +391,6 @@ export const recentDeliveries = (webhookId: number) =>
   sql<Delivery[]>`select id, webhook_id, event, payload, status, attempts, last_status, last_error, created_at, delivered_at from deliveries
     where webhook_id = ${webhookId} order by id desc limit 20`;
 
-// ----- Reminders -----
-
 export type ReminderRow = {
   user_id: string;
   email: string;
@@ -435,8 +402,6 @@ export type ReminderRow = {
   courses: { title: string; slug: string; due_on: string | null; done: number; required: number }[];
 };
 
-// reminderCandidates is everyone still in the portal with an enrolled course they have not
-// finished; the caller decides who is due a nudge.
 export const reminderCandidates = () =>
   sql<ReminderRow[]>`
     with mine as (
@@ -459,8 +424,6 @@ export const reminderCandidates = () =>
     group by le.user_id`;
 export const markReminded = (userId: string) => sql`update learners set reminded_at = now() where user_id = ${userId}`;
 
-// ----- Export -----
-
 export type ProgressExport = {
   email: string;
   name: string;
@@ -476,7 +439,6 @@ export type ProgressExport = {
   last_seen: Date;
 };
 
-// progressExport is one row per person per course they are enrolled in or have started.
 export const progressExport = () =>
   sql<ProgressExport[]>`
     with mine as (
@@ -498,7 +460,6 @@ export const progressExport = () =>
     left join groups g on g.id = le.group_id left join certificates c on c.user_id = le.user_id and c.course_id = co.id
     order by le.email, co.position`;
 
-// reorder writes positions 0..n in the given order.
 export const reorder = async (table: "courses" | "modules" | "lessons" | "questions", ids: number[]) => {
   await sql.begin(async (tx) => {
     for (const [i, id] of ids.entries()) await tx`update ${tx(table)} set position = ${i} where id = ${id}`;

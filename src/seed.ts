@@ -1,7 +1,3 @@
-// A first install gets one sample course, so the portal is never empty. Editors can change or
-// delete it. Nothing is added once any course exists. The live demo also gets a few sample
-// learners, so every staff screen has something on it: progress, a quiz tried twice, coursework
-// waiting to be marked and a certificate. It runs the same seed every night (src/demo.ts).
 import { randomBytes } from "node:crypto";
 import type { Sql, TransactionSql } from "postgres";
 import type { Choice, Kind } from "./model.js";
@@ -229,8 +225,6 @@ Each certificate has its own link that anyone can open to check it is genuine. T
   },
 ];
 
-// Sample learners are plainly made up, with example.com addresses, and are not enrolled in
-// anything, so reminders never write to them.
 type SampleLearner = {
   user_id: string;
   email: string;
@@ -281,9 +275,6 @@ const learners: SampleLearner[] = [
   },
 ];
 
-// sampleData writes the sample course inside the caller's transaction, and with withLearners
-// (the live demo only) the sample learners, their progress, a certificate and coursework. A real
-// install never gets made-up learners, so nothing it sends can reach them.
 export const sampleData = async (tx: TransactionSql, withLearners = false) => {
   const [{ id: courseId }] = await tx<{ id: number }[]>`insert into courses (slug, title, summary, published, position)
     values (${course.slug}, ${course.title}, ${course.summary}, true, 0) returning id`;
@@ -326,7 +317,6 @@ export const sampleData = async (tx: TransactionSql, withLearners = false) => {
     for (const [i, a] of (l.quizzes ?? []).entries()) {
       const quiz = quizOf.get(a.lesson)!;
       const ids = questionIds.get(a.lesson)!;
-      // Each question answered right when listed in right, else with its first wrong answer.
       const answers = Object.fromEntries(quiz.map((q, qi) => [String(ids[qi]), a.right.includes(qi) ? q.choices.findIndex((c) => c.correct) : q.choices.findIndex((c) => !c.correct)]));
       const score = a.right.length;
       await tx`insert into attempts (user_id, lesson_id, score, total, passed, answers, created_at)
@@ -334,7 +324,6 @@ export const sampleData = async (tx: TransactionSql, withLearners = false) => {
     }
   }
 
-  // Ana finished the course; Ben handed in the optional plan and is waiting to hear back.
   await tx`insert into certificates (code, user_id, course_id, learner_name, course_title, issued_at)
     values (${randomBytes(9).toString("base64url")}, 'sample-ana', ${courseId}, 'Ana Example', ${course.title}, ${daysAgo(2)})`;
   await tx`insert into submissions (user_id, lesson_id, note, status, feedback, marked_by, marked_at, created_at)

@@ -169,7 +169,6 @@ describe("isPublicUrl", () => {
 
 describe("webhookSignature", () => {
   it("signs t.body with HMAC-SHA256", () => {
-    // Known answer: printf '1700000000.{"a":1}' | openssl dgst -sha256 -hmac whsec_test
     assert.equal(webhookSignature("whsec_test", 1700000000, '{"a":1}'), `t=1700000000,v1=${createHmac("sha256", "whsec_test").update('1700000000.{"a":1}').digest("hex")}`);
   });
 });

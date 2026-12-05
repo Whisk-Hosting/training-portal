@@ -1,6 +1,3 @@
-// Staff pages for people: learners, adding them, groups, marking coursework, the change log
-// and the CSV export. Trainers do most of it; removing people and changing progress by hand
-// is for admins.
 import type { Context, Hono } from "hono";
 import { mailIsOn } from "../mail.js";
 import { csv, isDay, parseInvites, type Course } from "../model.js";
@@ -26,8 +23,6 @@ export const peopleRoutes = (app: Hono) => {
   app.use("/edit/log", adminsOnly);
 
   const courseOf = async (v: unknown): Promise<Course | undefined> => (posInt(v) ? store.courseById(posInt(v)) : undefined);
-
-  // ----- Learners -----
 
   app.get("/edit/learners", async (c) => {
     const f = { q: text(c.req.query("q"), 100), group: posInt(c.req.query("group")) || null, status: ["invited", "active", "removed"].includes(c.req.query("status") ?? "") ? c.req.query("status")! : "" };
@@ -86,7 +81,6 @@ export const peopleRoutes = (app: Hono) => {
     );
   });
 
-  // person loads the learner in the URL for an action, and where to go back to.
   const person = async (c: Context) => {
     const r = await store.learner(c.req.param("user")!);
     return r ? { r, back: `/edit/learners/${encodeURIComponent(r.user_id)}`, actor: actorName(who(c)), f: await c.req.parseBody() } : undefined;
@@ -178,8 +172,6 @@ export const peopleRoutes = (app: Hono) => {
     return c.redirect(`${p.back}?ok=revoked`);
   });
 
-  // ----- Groups -----
-
   app.get("/edit/groups", async (c) => {
     const err: Record<string, string> = { name: "A group with that name already exists." };
     return render(c, "Groups", groupsPage(await store.groups(), await navFor(c), flash(c), err[c.req.query("err") ?? ""]), { nav: "edit" });
@@ -242,8 +234,6 @@ export const peopleRoutes = (app: Hono) => {
     return c.redirect(`/edit/groups/${g.id}?ok=saved`);
   });
 
-  // ----- Marking -----
-
   app.get("/edit/marking", async (c) => {
     const which = c.req.query("show") === "marked" ? "marked" : "waiting";
     const [items, nav] = await Promise.all([store.markingQueue(which === "waiting" ? "submitted" : "marked"), navFor(c)]);
@@ -265,12 +255,9 @@ export const peopleRoutes = (app: Hono) => {
     const verdict = f.verdict === "passed" ? "passed" : f.verdict === "redo" ? "redo" : undefined;
     if (!verdict) return c.redirect(`/edit/marking/${w.id}?err=verdict`);
     await markWork(w.id, verdict, text(f.feedback, 5000), actorName(who(c)));
-    // Straight on to the next piece of work, if there is one.
     const next = (await store.markingQueue("submitted"))[0];
     return c.redirect(next ? `/edit/marking/${next.id}?ok=marked` : "/edit/marking?ok=marked");
   });
-
-  // ----- Change log and export -----
 
   app.get("/edit/log", async (c) => {
     const before = posInt(c.req.query("before")) || undefined;

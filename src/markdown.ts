@@ -1,5 +1,3 @@
-// Lesson text is Markdown written by editors. Raw HTML is shown as text and links may only go
-// to http(s), mailto or a path, so a lesson can never run script in a learner's browser.
 import { Marked, type Tokens } from "marked";
 
 export const escape = (s: string) =>

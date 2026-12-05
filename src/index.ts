@@ -23,7 +23,6 @@ if (process.env.SENTRY_DSN) {
 
 const app = new Hono();
 
-// Every request: one JSON log line with the request id.
 app.use("*", async (c, next) => {
   const started = Date.now();
   await next();
@@ -49,7 +48,6 @@ app.get("/assets/app.js", (c) => {
   return c.body(js, 200, { "content-type": "text/javascript; charset=utf-8" });
 });
 
-// Fonts ship with the app (OFL), so pages make no requests to anyone else.
 const fontFiles = Object.fromEntries(
   await Promise.all(
     [
@@ -68,17 +66,13 @@ app.get("/assets/fonts/:file", (c) => {
   return c.body(new Uint8Array(font), 200, { "content-type": "font/woff2" });
 });
 
-// Demo mode, on only with DEMO=1 (src/demo.ts): its routes go ahead of the app's.
 const demoFunctions = demo(app);
 
-// Function runs arrive here from the platform with the service identity (queue.endpoint).
 const inngestHandler = inngestServe({ client: inngest, functions: [...functions, ...demoFunctions] });
 app.on(["GET", "POST", "PUT"], "/.whisk/inngest", (c) => inngestHandler(c));
 
-// The API answers JSON and checks its own keys.
 app.route("/api/v1", api);
 
-// On a laptop without Whisk, uploads land here (see devApi in whisk.ts).
 if (devStub()) {
   const dir = "/tmp/training-dev-storage";
   await mkdir(dir, { recursive: true });
@@ -97,7 +91,6 @@ if (devStub()) {
 
 learnRoutes(app);
 
-// Staff: the team's owners, admins and developers, and the trainers and training-admins groups.
 const editorsOnly = async (c: Context, next: () => Promise<void>) => {
   if (!canEdit(who(c)))
     return render(c, "Not allowed", message("This part is for trainers", "Ask an owner of this business to add you to its trainers group."), { status: 403 });
@@ -126,7 +119,6 @@ app.onError(async (err, c) => {
 
 const server = nodeServe({ fetch: app.fetch, port: Number(env("PORT", "8080")), hostname: "0.0.0.0" }, (info) => log.info({ port: info.port }, "listening"));
 
-// SIGTERM: stop accepting, finish in-flight requests, close the pool, exit within the grace period.
 const shutdown = () => {
   log.info("shutting down");
   server.close(async () => {

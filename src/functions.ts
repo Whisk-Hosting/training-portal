@@ -1,4 +1,3 @@
-// The portal's background functions. Step names match workflows/*.graph.yaml.
 import { reminderEmail } from "./emails.js";
 import { baseUrl, deliverWebhookNow, sendEmailNow, email } from "./events.js";
 import { mailIsOn } from "./mail.js";
@@ -34,8 +33,6 @@ export const deliverWebhook = inngest.createFunction(
   async ({ event, step }) => step.run("deliver", () => deliverWebhookNow(Number(event.data.delivery_id))),
 );
 
-// Every morning, a nudge to each learner with unfinished enrolled courses who has not been
-// in, or been reminded, for a week.
 export const reminders = inngest.createFunction({ id: "reminders", triggers: [{ cron: "0 9 * * *" }] }, async ({ step }) => {
   const due = await step.run("find-learners", async () => {
     const s = await store.settings();

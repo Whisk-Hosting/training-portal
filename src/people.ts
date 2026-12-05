@@ -1,6 +1,3 @@
-// The things staff and the API do to people: invite, enroll, remove, finish, mark. Each one
-// changes the rows, writes the change log, tells other systems through webhooks and emails the
-// person when it should. The editor pages and the API both call these, so they behave alike.
 import { certificateEmail, enrolledEmail, inviteEmail, markedEmail, submittedEmail } from "./emails.js";
 import { baseUrl, courseRef, email, emit, learnerRef, lessonRef } from "./events.js";
 import { mailIsOn } from "./mail.js";
@@ -20,9 +17,6 @@ export type InviteResult = {
 
 type Customer = { id: string; email: string; invite_url?: string };
 
-// invitePeople adds each person as a customer of this app (Whisk keeps their sign-in), records
-// them as a learner, enrolls them, and emails their link when email is on and asked for. One
-// person failing does not stop the rest.
 export const invitePeople = async (
   rows: InviteRow[],
   opts: { courses: Course[]; due: string | null; groupId: number | null; sendEmail: boolean; actor: string },
@@ -53,7 +47,6 @@ export const invitePeople = async (
   return results;
 };
 
-// resendInvite asks Whisk for the person's link again and emails it.
 export const resendInvite = async (userId: string, actor: string): Promise<{ link: string; emailed: boolean }> => {
   const l = await store.learner(userId);
   if (!l) throw new Error("No such learner.");
@@ -69,7 +62,6 @@ export const resendInvite = async (userId: string, actor: string): Promise<{ lin
   return { link, emailed: emailing };
 };
 
-// enrolPerson gives one person a course, with an optional due date, and tells them.
 export const enrolPerson = async (userId: string, course: Course, due: string | null, actor: string, notify: boolean) => {
   const l = await store.learner(userId);
   if (!l) throw new Error("No such learner.");
@@ -86,7 +78,6 @@ export const unenrolPerson = async (userId: string, course: Course, actor: strin
   await store.audit(actor, "Took out of a course", userId, { course: course.title });
 };
 
-// enrolGroup gives a whole group a course; members joining later get it too.
 export const enrolGroup = async (groupId: number, course: Course, due: string | null, actor: string, notify: boolean) => {
   await store.enrolGroup(groupId, course.id, due);
   const g = await store.groupById(groupId);
@@ -108,8 +99,6 @@ export const setStatus = async (userId: string, status: "active" | "removed", ac
   if (status === "removed") await emit("learner.removed", { learner: learnerRef(l) });
 };
 
-// finished issues the certificate the first time a person's progress completes a course, and
-// sends the news. It answers true when this call finished the course.
 export const finished = async (userId: string, course: Course, fallbackName = "Learner"): Promise<boolean> => {
   const [o, done] = await Promise.all([store.courseOutline(course.id), store.completedIn(userId, course.id)]);
   if (!courseProgress(o, done).complete) return false;
@@ -129,7 +118,6 @@ export const lessonDone = async (userId: string, course: Course, lesson: Lesson)
   if (l) await emit("lesson.completed", { learner: learnerRef(l), course: courseRef(course), lesson: lessonRef(lesson) });
 };
 
-// handIn records a learner's coursework and tells the trainers.
 export const handIn = async (userId: string, course: Course, lesson: Lesson, note: string, files: store.FileRef[]) => {
   const id = await store.submit(userId, lesson.id, note, files);
   const l = await store.learner(userId);
@@ -140,7 +128,6 @@ export const handIn = async (userId: string, course: Course, lesson: Lesson, not
   return id;
 };
 
-// markWork records a trainer's verdict. A pass completes the lesson and may finish the course.
 export const markWork = async (id: number, verdict: "passed" | "redo", feedback: string, actor: string) => {
   const sub = await store.submissionById(id);
   if (!sub) throw new Error("No such submission.");

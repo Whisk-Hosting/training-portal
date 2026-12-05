@@ -1,15 +1,10 @@
 whisk: 1
 name: training
 
-# Learners are the business's customers (their own sign-in pool); staff sign in as the team.
 customer_identity: app
 
 routes:
-  # Pages are never shown inside another site's frame, files keep their declared type, and other
-  # sites only see this app's origin as the referrer.
   headers: { X-Frame-Options: DENY, X-Content-Type-Options: nosniff, Referrer-Policy: strict-origin-when-cross-origin }
-  # The catalog, course outlines, certificate checks and static files are open to anyone.
-  # Lessons, progress and the editor need a signed-in person. The API checks its own keys.
   public: ["/", "/health", "/courses/*", "/verify/**", "/assets/**", "/api/**"]
 
 health:
@@ -19,11 +14,8 @@ health:
 database: app
 migrate: "node dist/migrate.js"
 
-# Lesson videos are uploaded straight to storage and played with the Whisk player.
 storage: true
 
-# Invites, reminders, certificates and marking news, from the business's own domain when it has
-# verified one in Whisk.
 email: true
 
 functions:
@@ -33,7 +25,6 @@ functions:
   - name: deliver-webhook
     event: webhook.deliver
     graph: workflows/deliver-webhook.graph.yaml
-  # Daily; each learner gets at most one reminder a week. Set tz to where your learners are.
   - name: reminders
     cron: "0 9 * * *"
     tz: UTC

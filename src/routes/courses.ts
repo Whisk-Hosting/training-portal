@@ -1,4 +1,3 @@
-// The course editor: courses, modules, lessons, videos and quiz questions.
 import type { Context, Hono } from "hono";
 import { sql } from "../db.js";
 import { markdown } from "../markdown.js";
@@ -95,7 +94,6 @@ export const courseRoutes = (app: Hono) => {
 
   const kinds: Kind[] = ["read", "video", "quiz", "assignment"];
   const kindOf = (v: unknown, fallback: Kind): Kind => (kinds.includes(v as Kind) ? (v as Kind) : fallback);
-  // "complete" is the finish page's address, so no lesson may take it.
   const takenLessonSlugs = async (courseId: number, except = 0) =>
     new Set([
       "complete",
@@ -155,7 +153,6 @@ export const courseRoutes = (app: Hono) => {
     return c.redirect(`/edit/courses/${l.course_id}?ok=deleted#module-${l.module_id}`);
   });
 
-  // The browser uploads the video straight to storage; this only asks Whisk for the address.
   app.post("/edit/lessons/:id/upload", async (c) => {
     const l = await store.lessonById(idParam(c));
     if (!l) return c.json({ error: "That lesson no longer exists." }, 404);
@@ -188,7 +185,6 @@ export const courseRoutes = (app: Hono) => {
     return c.json({ ok: true });
   });
 
-  // readQuestion turns the question form into choices; empty answer boxes are dropped.
   const readQuestion = async (c: Context) => {
     const f = await c.req.parseBody({ all: true });
     const boxes = Array.isArray(f.choice) ? f.choice : [f.choice];

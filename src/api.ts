@@ -1,5 +1,3 @@
-// The portal's API, for other systems: a CRM adding the customers it signs, an LMS report,
-// a spreadsheet pulling certificates. Keys are made in Settings; a read key can only look.
 import { Hono, type Context } from "hono";
 import { courseRef } from "./events.js";
 import { courseMinutes, flatLessons, isDay, isEmail, keyFrom, type Course } from "./model.js";
@@ -34,7 +32,6 @@ const learnerJson = (l: store.LearnerRow) => ({
   last_seen: l.status === "invited" ? null : l.last_seen,
 });
 
-// courseFrom finds a course by its id or its web address.
 const courseFrom = async (v: unknown): Promise<Course | undefined> => {
   if (typeof v === "number" || (typeof v === "string" && /^\d+$/.test(v))) return store.courseById(Number(v));
   return typeof v === "string" ? store.courseBySlug(v, true) : undefined;
@@ -85,7 +82,6 @@ api.get("/learners", async (c) => {
 });
 
 api.post("/learners", async (c) => {
-  // Where inviting is off (the live demo), say so instead of trying.
   const off = currentMode().refuse("POST", "/customers");
   if (off) return c.json({ error: off }, 403);
   const b = await body(c);

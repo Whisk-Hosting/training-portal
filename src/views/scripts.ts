@@ -1,4 +1,3 @@
-// The little JavaScript the portal needs. Every page works without it except the video upload.
 export const js = String.raw`
 (() => {
   // Public writes. A POST to a route under routes.challenge without a solved challenge gets a

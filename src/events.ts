@@ -1,7 +1,3 @@
-// What happens after something changes: emails to people and webhook calls to other systems.
-// Each is written down first (emails, deliveries) and then handed to the platform queue, so a
-// slow send or a receiver that is down never holds up a page, and failures retry.
-// Where no queue runs (a preview, a plain local run) the work runs once in the background.
 import { randomUUID } from "node:crypto";
 import { deliver, mailIsOn, type Mail } from "./mail.js";
 import { webhookSignature, type WebhookEvent } from "./model.js";
@@ -22,10 +18,6 @@ const dispatch = async (name: string, data: Record<string, unknown>, dedupe: str
   }
 };
 
-// ----- Email -----
-
-// email records a message and sends it in the background. With email off it is recorded as
-// skipped, so Settings shows what would have gone.
 export const email = async (kind: string, message: Mail | Promise<Mail>) => {
   try {
     const m = await message;
@@ -40,8 +32,6 @@ export const email = async (kind: string, message: Mail | Promise<Mail>) => {
 
 const heldEmail = "Demo: recorded, not sent.";
 
-// sendEmailNow sends one recorded message and answers what became of it. It throws on failure
-// so the queue retries; the last failure is marked by the function's failure handler.
 export const sendEmailNow = async (id: number, last = true): Promise<"sent" | "skipped" | "demo" | undefined> => {
   const e = await store.emailById(id);
   if (!e || e.status !== "pending") return;
@@ -59,8 +49,6 @@ export const sendEmailNow = async (id: number, last = true): Promise<"sent" | "s
   }
 };
 
-// ----- Webhooks -----
-
 export type Ref = Record<string, unknown>;
 export const learnerRef = (l: { user_id: string; email: string; name: string; group_name?: string | null }): Ref => ({
   id: l.user_id,
@@ -71,8 +59,6 @@ export const learnerRef = (l: { user_id: string; email: string; name: string; gr
 export const courseRef = (c: { id: number; slug: string; title: string }): Ref => ({ id: c.id, slug: c.slug, title: c.title, url: `${baseUrl()}/courses/${c.slug}` });
 export const lessonRef = (l: { id: number; slug: string; title: string; kind: string }): Ref => ({ id: l.id, slug: l.slug, title: l.title, kind: l.kind });
 
-// emit records one delivery per webhook that listens for the event and queues each. It never
-// fails the caller: a change already made stays made.
 export const emit = async (event: WebhookEvent | "ping", data: Ref, only?: number) => {
   try {
     const hooks = only ? [await store.webhookById(only)].filter((h) => h !== undefined) : await store.hooksFor(event);
@@ -91,8 +77,6 @@ export const emit = async (event: WebhookEvent | "ping", data: Ref, only?: numbe
   }
 };
 
-// deliverWebhookNow posts one delivery. Anything but a 2xx answer throws, so the queue retries
-// with backoff; redirects are not followed.
 export const deliverWebhookNow = async (id: number) => {
   const d = await store.deliveryById(id);
   if (!d || d.status !== "pending") return;

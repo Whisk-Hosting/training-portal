@@ -1,4 +1,3 @@
-// Admin screens: the portal's look, email, API keys and webhooks.
 import { html, raw } from "hono/html";
 import { webhookEvents } from "../model.js";
 import type { ApiKey, Delivery, Email, Settings, Webhook } from "../store.js";
@@ -18,7 +17,6 @@ const settingsTabs = (on: "general" | "api") => html`
 const emailStatus = (e: Email) =>
   e.status === "sent" ? html`<span class="badge good">Sent</span>` : e.status === "failed" ? html`<span class="badge bad">Failed</span>` : e.status === "skipped" ? html`<span class="badge">Not sent</span>` : e.status === "demo" ? html`<span class="badge">Demo, not sent</span>` : html`<span class="badge warn">Sending</span>`;
 
-// locked, when set, says why the settings that point outside the app are read-only.
 const lockNote = (locked?: string) => (locked ? html`<p class="notice" role="note">${locked}</p>` : "");
 const lockSet = (locked?: string) => (locked ? raw(" disabled") : "");
 

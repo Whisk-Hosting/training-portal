@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Hono } from "hono";
 
-// The modules below open a database pool lazily; nothing here runs a query.
 process.env.DATABASE_URL ??= "postgres://nobody@127.0.0.1:1/none";
 const { asGuest, cookieValue, demo, demoMode, demoOn, guestId, leaveCookie, refusal, startCookie, tablesToEmpty } = await import("../src/demo.ts");
 const { canAdmin, canEdit, currentMode, identity, plainMode, setMode } = await import("../src/whisk.ts");
@@ -96,8 +95,6 @@ test("tablesToEmpty keeps only the migrations record", () => {
   assert.deepEqual(tablesToEmpty([]), []);
 });
 
-// The tests below change the app's mode, so they run last and in order.
-
 test("off by default: the cookie is ignored and the demo routes answer 404", async () => {
   assert.equal(currentMode(), plainMode);
   const headers: Record<string, string> = { cookie: "guest=1" };
@@ -128,8 +125,6 @@ test("with DEMO=1 the cookie makes the guest, a real sign-in wins, and Look arou
     const upload = await app.request("/learn/getting-started/plan-a-lesson/upload", { method: "POST" });
     assert.equal(upload.status, 403);
     assert.equal(((await upload.json()) as { code: string }).code, "DEMO_UPLOADS_OFF");
-    // The API is the app's own, behind its key: the demo adds no route there. Inviting through
-    // it is refused by refusal("POST", "/customers") once a key is checked.
     const invite = await app.request("/api/v1/learners", { method: "POST" });
     assert.equal(invite.status, 404);
     assert.equal(currentMode().refuse("POST", "/customers")?.code, "DEMO_INVITES_OFF");

@@ -12,7 +12,6 @@ const fmtDate = (d: Date) => new Date(d).toLocaleDateString("en-US", { day: "num
 
 const bar = (percent: number) => html`<div class="bar" role="progressbar" aria-valuenow="${percent}" aria-valuemin="0" aria-valuemax="100"><i style="width:${percent}%"></i></div>`;
 
-// thread draws a module's lessons on a line. Done lessons fill the line; the open lesson pops out.
 export const thread = (courseSlug: string, lessons: Lesson[], done: ReadonlySet<number>, opts: { current?: number; badge?: { lesson?: number; text: string } } = {}) => html`
 <ol class="thread">
   ${lessons.map((l) => {
@@ -29,8 +28,6 @@ export const thread = (courseSlug: string, lessons: Lesson[], done: ReadonlySet<
     </li>`;
   })}
 </ol>`;
-
-// ----- Home -----
 
 export type CourseCard = Course & { lessons: number; minutes: number; progress?: Progress; enrolled: boolean; due: Date | null };
 
@@ -57,9 +54,6 @@ export const home = (s: Settings, cards: CourseCard[], editor: boolean) => html`
       </div>`}
 </div>`;
 
-// ----- Course page -----
-
-// Access is what the person may do with the course: take it, sign in first, or neither.
 export type CourseAccess = "ok" | "signin" | "not-enrolled" | "removed";
 
 const lockText: Record<Exclude<CourseAccess, "ok">, string> = {
@@ -120,8 +114,6 @@ export const coursePage = (c: Course, o: ModuleOutline[], done: ReadonlySet<numb
 </div>`;
 };
 
-// ----- Lesson page -----
-
 type LessonView = {
   course: Course;
   outline: ModuleOutline[];
@@ -153,7 +145,6 @@ export const lessonPage = (v: LessonView) => {
   const mod = v.outline.find((m) => m.lessons.some((l) => l.id === v.lesson.id))!;
   const index = mod.lessons.findIndex((l) => l.id === v.lesson.id);
   const isDone = v.done.has(v.lesson.id);
-  // One button finishes the lesson and moves on, so there is no separate Next beside it.
   const canMarkDone = !isDone && v.lesson.kind !== "quiz" && v.lesson.kind !== "assignment";
   return html`
 <div class="wrap lesson-layout">
@@ -209,8 +200,6 @@ export const lessonPage = (v: LessonView) => {
 </div>`;
 };
 
-// ----- Quiz -----
-
 export const quizForm = (action: string, qs: Question[], passMark: number, error?: string) =>
   qs.length === 0
     ? html`<div class="notice">This quiz has no questions yet.</div>`
@@ -260,8 +249,6 @@ export const attemptGraded = (a: Attempt, qs: Question[]): Graded => ({
   }),
 });
 
-// ----- Finished course -----
-
 export const completePage = (c: Course, cert: Certificate) => html`
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div class="wrap celebrate">
@@ -273,8 +260,6 @@ export const completePage = (c: Course, cert: Certificate) => html`
     <a class="btn" href="/courses/${c.slug}">Back to the course</a>
   </div>
 </div>`;
-
-// ----- My learning -----
 
 export type MyCourse = { title: string; slug: string; done: number; required: number; certificate: string | null; next?: string; enrolled: boolean; due_on: Date | null };
 
@@ -303,8 +288,6 @@ export const mePage = (name: string, mine: MyCourse[], certs: Certificate[]) => 
     </table></div>`}
 </div>`;
 
-// ----- Certificate -----
-
 export const certificatePage = (s: Settings, cert: Certificate, url: string, mine: boolean) => html`
 <div class="wrap cert-page">
   <div class="certificate">
@@ -332,8 +315,6 @@ export const certificatePage = (s: Settings, cert: Certificate, url: string, min
 
 export const message = (title: string, text: string, link?: { href: string; label: string }) => html`
 <div class="wrap" style="padding:80px 24px"><div class="empty"><h2>${title}</h2><p>${text}</p>${link ? html`<a class="btn primary" href="${link.href}">${link.label}</a>` : ""}</div></div>`;
-
-// ----- Coursework -----
 
 export const courseworkPanel = (p: { uploadUrl: string; submitUrl: string; subs: Submission[]; canSubmit: boolean; editor: boolean; error?: string }) => {
   const [latest, ...earlier] = p.subs;

@@ -1,5 +1,3 @@
-// What learners see: the catalog, course outlines, lessons, quizzes, coursework, their own
-// progress, and certificate checks anyone can open.
 import type { Context, Hono } from "hono";
 import { certificatePdf } from "../certificate.js";
 import { courseRef, emit, learnerRef, lessonRef } from "../events.js";
@@ -19,7 +17,6 @@ export const learnRoutes = (app: Hono) => {
     const v = await viewerOf(id);
     if (v.status === "removed" && !editor) return removedPage(c);
     const [s, list, done] = await Promise.all([store.settings(), store.courses(editor), store.completedAll(id.userId)]);
-    // Signed-out visitors see the open courses; invite-only ones stay private.
     const visible = list.filter((co) => editor || (signedIn(id) ? mayOpen(co, v) : co.access === "open"));
     const cards = await Promise.all(
       visible.map(async (course) => {
@@ -70,8 +67,6 @@ export const learnRoutes = (app: Hono) => {
     });
   });
 
-  // ----- Signed in -----
-
   const needSignIn = (title: string, body: string) => async (c: Context, next: () => Promise<void>) => {
     if (!signedIn(who(c))) return render(c, "Sign in", message(title, body, { href: `/.whisk/login?return=${encodeURIComponent(c.req.path)}`, label: "Sign in" }), { status: 403 });
     await next();
@@ -80,8 +75,6 @@ export const learnRoutes = (app: Hono) => {
   app.use("/me", needSignIn("Sign in to see your learning", "Your progress is kept against your sign-in."));
   app.use("/files/*", needSignIn("Sign in to open this file", "Coursework files are private."));
 
-  // loadLesson finds the course and lesson in the URL and checks the person may take it.
-  // It answers a Response when they may not.
   const loadLesson = async (c: Context) => {
     const id = who(c);
     const course = await store.courseBySlug(c.req.param("course")!, canEdit(id));
@@ -97,8 +90,6 @@ export const learnRoutes = (app: Hono) => {
     return { id, course, o, lesson };
   };
 
-  // afterProgress is where a learner goes once a lesson is done: the finish page the first
-  // time the course is complete, else where they were heading.
   const afterProgress = async (id: Identity, course: Course, next: string) => ((await finished(id.userId!, course, learnerName(id))) ? `/learn/${course.slug}/complete` : next);
 
   app.get("/learn/:course/complete", async (c) => {
@@ -186,8 +177,6 @@ export const learnRoutes = (app: Hono) => {
     return c.redirect(await afterProgress(id, course, here));
   });
 
-  // Coursework: the browser asks for an upload address per file, sends the file straight to
-  // storage, then hands in the list of uploads with a note.
   app.post("/learn/:course/:lesson/upload", async (c) => {
     const found = await loadLesson(c);
     if (found instanceof Response) return c.json({ error: "You cannot hand in work for this lesson." }, 403);
@@ -230,7 +219,6 @@ export const learnRoutes = (app: Hono) => {
     return c.redirect(`${here}?ok=handed#coursework`);
   });
 
-  // A coursework file opens for its learner and for staff, through a short-lived storage link.
   app.get("/files/:id", async (c) => {
     const id = who(c);
     const owner = await store.fileOwner(c.req.param("id"));

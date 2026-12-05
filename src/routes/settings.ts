@@ -1,4 +1,3 @@
-// Admin settings: look, email, API keys and webhooks.
 import type { Context, Hono } from "hono";
 import { testEmail } from "../emails.js";
 import { baseUrl, emit, sendEmailNow } from "../events.js";
@@ -60,7 +59,6 @@ export const settingsRoutes = (app: Hono) => {
     return c.redirect("/edit/settings?ok=saved#email");
   });
 
-  // The test sends now, not in the background, so the result is on the page that follows.
   app.post("/edit/settings/test-email", async (c) => {
     const to = text((await c.req.parseBody()).to, 200) || who(c).email || "";
     if (!isEmail(to)) return c.redirect("/edit/settings?err=from#email");
@@ -73,8 +71,6 @@ export const settingsRoutes = (app: Hono) => {
       return c.redirect("/edit/settings?err=test#email");
     }
   });
-
-  // ----- API and webhooks -----
 
   const apiView = async (c: Context, newKey?: string) => {
     const [keys, hooks, nav] = await Promise.all([store.apiKeys(), store.webhooks(), navFor(c)]);
@@ -91,7 +87,6 @@ export const settingsRoutes = (app: Hono) => {
     const scope = f.scope === "write" ? "write" : "read";
     const key = await store.createKey(label, scope, actorName(who(c)));
     await store.audit(actorName(who(c)), "Made an API key", "", { name: label, access: scope });
-    // Shown on this response only; nothing keeps the key itself.
     return apiView(c, key);
   });
 

@@ -1,5 +1,3 @@
-// The certificate as a PDF, typeset with Typst. The learner's name and the course title go in
-// as inputs, never into the markup, so no text can change the layout.
 import { NodeCompiler } from "@myriaddreamin/typst-ts-node-compiler";
 import { readFile } from "node:fs/promises";
 import { isColor } from "./model.js";

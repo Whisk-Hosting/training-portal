@@ -1,4 +1,3 @@
-// The portal's emails: short, plain, one button. Each returns subject, HTML and text.
 import { html, raw } from "hono/html";
 import { isColor } from "./model.js";
 import type { Mail } from "./mail.js";

@@ -1,7 +1,6 @@
 import { html } from "hono/html";
 import { icon } from "./icons.js";
 
-// What the staff menu needs: whether this person runs the portal, and how much is waiting.
 export type Nav = { admin: boolean; toMark: number };
 export type Section = "courses" | "learners" | "groups" | "marking" | "settings" | "log";
 

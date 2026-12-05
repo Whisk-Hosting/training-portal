@@ -13,7 +13,6 @@ export type Page = {
   title: string;
   nav?: "courses" | "me" | "edit";
   body: Html;
-  // Path to come back to after signing in.
   here?: string;
 };
 

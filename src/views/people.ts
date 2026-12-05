@@ -1,4 +1,3 @@
-// Staff screens for people: learners, adding them, one person, groups, marking, the change log.
 import { html, raw } from "hono/html";
 import { bytes, dueState, plural, type Course } from "../model.js";
 import type { InviteResult } from "../people.js";
@@ -28,8 +27,6 @@ export const markBadge = (s: string) =>
 
 const head = (title: string, on: Parameters<typeof editNav>[0], nav: Nav, crumbs?: unknown) => html`
 <section class="page-head">${crumbs ? html`<div class="crumbs">${crumbs}</div>` : ""}<h1>${title}</h1>${editNav(on, nav)}</section>`;
-
-// ----- Learners -----
 
 export type LearnerFilters = { q: string; group: number | null; status: string };
 
@@ -227,8 +224,6 @@ export const detailText = (d: Record<string, unknown>) =>
     .map(([k, v]) => `${k.replace(/_/g, " ")}: ${String(v)}`)
     .join(" · ");
 
-// ----- Groups -----
-
 export const groupsPage = (groups: Group[], nav: Nav, flash?: string, error?: string) => html`
 <div class="wrap">
   ${head("Groups", "groups", nav)}
@@ -300,8 +295,6 @@ export const groupPage = (g: Group, members: LearnerRow[], courses: Course[], ma
 </div>`;
 };
 
-// ----- Marking -----
-
 export const markingPage = (items: QueueItem[], which: "waiting" | "marked", waiting: number, nav: Nav) => html`
 <div class="wrap" style="padding-bottom:80px">
   ${head("To mark", "marking", nav)}
@@ -357,8 +350,6 @@ export const submissionPage = (w: QueueItem, earlier: Submission[], nav: Nav, fl
     </aside>
   </div>
 </div>`;
-
-// ----- Change log -----
 
 const subjectLink = (a: AuditRow) =>
   a.subject.startsWith("group:")

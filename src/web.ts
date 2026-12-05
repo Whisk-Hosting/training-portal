@@ -1,5 +1,3 @@
-// Small helpers every page route shares: who is asking, rendering inside the layout, reading
-// form fields, and the access checks.
 import type { Context } from "hono";
 import { mayTake, type Course, type Viewer } from "./model.js";
 import * as store from "./store.js";
@@ -19,7 +17,6 @@ export const render = async (c: Context, title: string, body: Html, opts: { nav?
 export const notFound = (c: Context, what = "page") =>
   render(c, "Not found", message(`No such ${what}`, "It may have been moved or removed.", { href: "/", label: "See the courses" }), { status: 404 });
 
-// Messages shown after a redirect, by key, so no text travels in the URL.
 const flashes: Record<string, string> = {
   saved: "Saved.",
   created: "Created.",
@@ -58,7 +55,6 @@ export const posInt = (v: unknown) => {
 
 export const navFor = async (c: Context): Promise<Nav> => ({ admin: canAdmin(who(c)), toMark: await store.toMarkCount() });
 
-// viewerOf is what decides which courses a person may take.
 export const viewerOf = (id: Identity) => store.viewer(id, canEdit(id));
 
 export const mayOpen = (course: Course, v: Viewer) => mayTake(course, v);
